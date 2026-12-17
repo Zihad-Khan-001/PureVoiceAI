@@ -1,0 +1,425 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PureVoice AI</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:#101522;
+  color:#fff;
+  font-family:Arial,sans-serif;
+}
+
+header {
+  padding:23px 18px;
+  background:#192235;
+  border-bottom:1px solid #303b50;
+}
+
+header h1 {
+  margin:0;
+  font-size:25px;
+  letter-spacing:1px;
+}
+
+header p {
+  color:#9caec7;
+  margin:7px 0 0;
+  font-size:12px;
+}
+
+main {
+  padding:20px;
+  max-width:550px;
+  margin:auto;
+}
+
+.card {
+  background:#1a2538;
+  padding:18px;
+  border-radius:16px;
+  margin-bottom:16px;
+  border:1px solid #303c52;
+}
+
+.label {
+  color:#9eafc8;
+  font-size:13px;
+  margin-bottom:12px;
+}
+
+#timer {
+  font-size:38px;
+  text-align:center;
+  font-weight:bold;
+  margin:18px 0;
+  font-variant-numeric:tabular-nums;
+}
+
+.meter {
+  height:15px;
+  background:#344158;
+  border-radius:20px;
+  overflow:hidden;
+}
+
+#meterFill {
+  height:100%;
+  width:0%;
+  background:#24d59a;
+  transition:width .08s;
+}
+
+.level {
+  display:flex;
+  justify-content:space-between;
+  color:#aabbd1;
+  font-size:12px;
+  margin-top:10px;
+}
+
+.warning {
+  display:none;
+  color:#ff6868;
+  background:#42252b;
+  padding:12px;
+  border-radius:9px;
+  margin-top:12px;
+  font-size:13px;
+}
+
+button {
+  border:0;
+  border-radius:10px;
+  padding:15px;
+  font-size:15px;
+  font-weight:bold;
+  width:100%;
+  margin-top:10px;
+  cursor:pointer;
+}
+
+#startBtn { background:#21ce91; color:#071b16; }
+#stopBtn { background:#ed5262; color:white; }
+#saveBtn { background:#548bff; color:white; }
+button:disabled { opacity:.35; }
+
+#status {
+  text-align:center;
+  color:#9eafc8;
+  font-size:13px;
+  margin-top:15px;
+}
+
+audio {
+  width:100%;
+  margin-top:12px;
+}
+
+footer {
+  color:#72839d;
+  text-align:center;
+  font-size:11px;
+  padding:20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>PUREVOICE AI</h1>
+  <p>PROFESSIONAL AUDIO RECORDING STUDIO</p>
+</header>
+
+<main>
+
+  <div class="card">
+    <div class="label">RECORDING SESSION</div>
+    <div id="timer">00:00:00</div>
+
+    <div class="label">LIVE INPUT LEVEL</div>
+    <div class="meter">
+      <div id="meterFill"></div>
+    </div>
+
+    <div class="level">
+      <span id="levelText">Input: -∞ dB</span>
+      <span id="peakText">Peak: 0%</span>
+    </div>
+
+    <div class="warning" id="warning">
+      ⚠️ Clipping detected! Microphone input level কমাও।
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">RECORDING CONTROLS</div>
+
+    <button id="startBtn">● START RECORDING</button>
+    <button id="stopBtn" disabled>■ STOP RECORDING</button>
+    <button id="saveBtn" disabled>↓ SAVE WAV AUDIO</button>
+
+    <div id="status">Ready to record</div>
+  </div>
+
+  <div class="card">
+    <div class="label">AUDIO PLAYBACK</div>
+    <audio id="player" controls></audio>
+  </div>
+
+  <footer>
+    PUREVOICE AI • VERSION 0.1<br>
+    Original Audio Recording Engine
+  </footer>
+
+</main>
+
+<script>
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const saveBtn = document.getElementById("saveBtn");
+const meterFill = document.getElementById("meterFill");
+const levelText = document.getElementById("levelText");
+const peakText = document.getElementById("peakText");
+const warning = document.getElementById("warning");
+const statusText = document.getElementById("status");
+const timer = document.getElementById("timer");
+const player = document.getElementById("player");
+
+let audioContext;
+let microphone;
+let source;
+let processor;
+let muteNode;
+let samples = [];
+let recording = false;
+let startTime = 0;
+let timerInterval;
+let peakMaximum = 0;
+let wavBlob = null;
+let playbackURL = null;
+
+function setStatus(message) {
+  statusText.textContent = message;
+}
+
+function updateTimer() {
+  const seconds = Math.floor((Date.now() - startTime) / 1000);
+  const h = String(Math.floor(seconds / 3600)).padStart(2,"0");
+  const m = String(Math.floor(seconds % 3600 / 60)).padStart(2,"0");
+  const s = String(seconds % 60).padStart(2,"0");
+  timer.textContent = `${h}:${m}:${s}`;
+}
+
+startBtn.onclick = async function() {
+  try {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Microphone access unavailable. Open this app in a secure browser preview.");
+    }
+
+    setStatus("Requesting microphone permission...");
+
+    microphone = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        sampleRate: 48000,
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+      }
+    });
+
+    audioContext = new (window.AudioContext ||
+                         window.webkitAudioContext)({
+      sampleRate: 48000
+    });
+
+    await audioContext.resume();
+
+    source = audioContext.createMediaStreamSource(microphone);
+
+    processor = audioContext.createScriptProcessor(4096,1,1);
+
+    muteNode = audioContext.createGain();
+    muteNode.gain.value = 0;
+
+    samples = [];
+    peakMaximum = 0;
+    warning.style.display = "none";
+    wavBlob = null;
+    saveBtn.disabled = true;
+
+    if (playbackURL) {
+      URL.revokeObjectURL(playbackURL);
+      playbackURL = null;
+    }
+    player.removeAttribute("src");
+    player.load();
+
+    processor.onaudioprocess = function(event) {
+      const input = event.inputBuffer.getChannelData(0);
+
+      let peak = 0;
+      let sum = 0;
+
+      for(let i=0;i<input.length;i++) {
+        const value = input[i];
+        const abs = Math.abs(value);
+        if(abs > peak) peak = abs;
+        sum += value * value;
+      }
+
+      const rms = Math.sqrt(sum / input.length);
+      const db = rms > 0 ? 20 * Math.log10(rms) : -100;
+
+      const percent = Math.min(100, peak * 100);
+
+      meterFill.style.width = percent + "%";
+      levelText.textContent = "Input: " +
+        (db <= -99 ? "-∞" : db.toFixed(1)) + " dB";
+
+      peakMaximum = Math.max(peakMaximum,peak);
+      peakText.textContent =
+        "Peak: " + Math.round(peakMaximum * 100) + "%";
+
+      if(peak >= 0.98) {
+        warning.style.display = "block";
+      }
+
+      if(recording) {
+        samples.push(new Float32Array(input));
+      }
+    };
+
+    source.connect(processor);
+    processor.connect(muteNode);
+    muteNode.connect(audioContext.destination);
+
+    recording = true;
+    startTime = Date.now();
+    timer.textContent = "00:00:00";
+
+    timerInterval = setInterval(updateTimer,250);
+
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    setStatus("● Recording in progress");
+
+  } catch(error) {
+    console.error(error);
+    setStatus("Error: " + error.message);
+
+    if(microphone) {
+      microphone.getTracks().forEach(t => t.stop());
+    }
+  }
+};
+
+stopBtn.onclick = async function() {
+  if(!recording) return;
+
+  recording = false;
+  clearInterval(timerInterval);
+
+  if(processor) processor.disconnect();
+  if(source) source.disconnect();
+  if(muteNode) muteNode.disconnect();
+
+  if(microphone) {
+    microphone.getTracks().forEach(t => t.stop());
+  }
+
+  if(audioContext) {
+    await audioContext.close();
+  }
+
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+
+  if(samples.length === 0) {
+    setStatus("No audio captured.");
+    return;
+  }
+
+  setStatus("Creating WAV audio...");
+
+  wavBlob = createWav(samples,48000);
+
+  playbackURL = URL.createObjectURL(wavBlob);
+  player.src = playbackURL;
+
+  saveBtn.disabled = false;
+  setStatus("Recording completed • WAV ready");
+};
+
+function createWav(chunks,sampleRate) {
+  const totalLength = chunks.reduce(
+    (sum,chunk) => sum + chunk.length,0
+  );
+
+  const buffer = new ArrayBuffer(44 + totalLength * 2);
+  const view = new DataView(buffer);
+
+  function writeString(offset,string) {
+    for(let i=0;i<string.length;i++) {
+      view.setUint8(offset+i,string.charCodeAt(i));
+    }
+  }
+
+  writeString(0,"RIFF");
+  view.setUint32(4,36+totalLength*2,true);
+  writeString(8,"WAVE");
+  writeString(12,"fmt ");
+  view.setUint32(16,16,true);
+  view.setUint16(20,1,true);
+  view.setUint16(22,1,true);
+  view.setUint32(24,sampleRate,true);
+  view.setUint32(28,sampleRate*2,true);
+  view.setUint16(32,2,true);
+  view.setUint16(34,16,true);
+  writeString(36,"data");
+  view.setUint32(40,totalLength*2,true);
+
+  let offset = 44;
+
+  for(const chunk of chunks) {
+    for(let i=0;i<chunk.length;i++) {
+      const sample = Math.max(-1,Math.min(1,chunk[i]));
+      const value = sample < 0
+        ? sample * 32768
+        : sample * 32767;
+
+      view.setInt16(offset,value,true);
+      offset += 2;
+    }
+  }
+
+  return new Blob([buffer],{type:"audio/wav"});
+}
+
+saveBtn.onclick = function() {
+  if(!wavBlob) return;
+
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(wavBlob);
+
+  link.href = url;
+  link.download = "PureVoiceAI_Recording.wav";
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+  setStatus("WAV download requested");
+};
+</script>
+
+</body>
+</html>
