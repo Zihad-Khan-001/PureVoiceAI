@@ -1,425 +1,324 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PureVoice AI</title>
-
+<meta name="theme-color" content="#101522">
+<title>PureVoice AI — Professional Recorder</title>
 <style>
-* { box-sizing:border-box; }
-
-body {
-  margin:0;
-  background:#101522;
-  color:#fff;
-  font-family:Arial,sans-serif;
-}
-
-header {
-  padding:23px 18px;
-  background:#192235;
-  border-bottom:1px solid #303b50;
-}
-
-header h1 {
-  margin:0;
-  font-size:25px;
-  letter-spacing:1px;
-}
-
-header p {
-  color:#9caec7;
-  margin:7px 0 0;
-  font-size:12px;
-}
-
-main {
-  padding:20px;
-  max-width:550px;
-  margin:auto;
-}
-
-.card {
-  background:#1a2538;
-  padding:18px;
-  border-radius:16px;
-  margin-bottom:16px;
-  border:1px solid #303c52;
-}
-
-.label {
-  color:#9eafc8;
-  font-size:13px;
-  margin-bottom:12px;
-}
-
-#timer {
-  font-size:38px;
-  text-align:center;
-  font-weight:bold;
-  margin:18px 0;
-  font-variant-numeric:tabular-nums;
-}
-
-.meter {
-  height:15px;
-  background:#344158;
-  border-radius:20px;
-  overflow:hidden;
-}
-
-#meterFill {
-  height:100%;
-  width:0%;
-  background:#24d59a;
-  transition:width .08s;
-}
-
-.level {
-  display:flex;
-  justify-content:space-between;
-  color:#aabbd1;
-  font-size:12px;
-  margin-top:10px;
-}
-
-.warning {
-  display:none;
-  color:#ff6868;
-  background:#42252b;
-  padding:12px;
-  border-radius:9px;
-  margin-top:12px;
-  font-size:13px;
-}
-
-button {
-  border:0;
-  border-radius:10px;
-  padding:15px;
-  font-size:15px;
-  font-weight:bold;
-  width:100%;
-  margin-top:10px;
-  cursor:pointer;
-}
-
-#startBtn { background:#21ce91; color:#071b16; }
-#stopBtn { background:#ed5262; color:white; }
-#saveBtn { background:#548bff; color:white; }
-button:disabled { opacity:.35; }
-
-#status {
-  text-align:center;
-  color:#9eafc8;
-  font-size:13px;
-  margin-top:15px;
-}
-
-audio {
-  width:100%;
-  margin-top:12px;
-}
-
-footer {
-  color:#72839d;
-  text-align:center;
-  font-size:11px;
-  padding:20px;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#f5f7fb;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#192235;border-bottom:1px solid #303b50}
+h1{font-size:25px;letter-spacing:1px;margin:0}
+header p{color:#9caec7;margin:7px 0 0;font-size:12px}
+main{padding:16px;max-width:620px;margin:auto}
+.card{background:#1a2538;padding:17px;border-radius:16px;margin-bottom:15px;border:1px solid #303c52}
+.label{color:#aabbd1;font-size:13px;margin-bottom:12px;font-weight:600;letter-spacing:.3px}
+select,input[type=range]{width:100%}
+select{background:#101a2b;color:#fff;border:1px solid #46536b;padding:12px;border-radius:9px;font-size:14px}
+button{border:0;border-radius:10px;padding:14px;font-size:14px;font-weight:bold;width:100%;margin-top:9px;cursor:pointer}
+button:disabled{opacity:.38}
+#startBtn{background:#21ce91;color:#071b16}
+#stopBtn{background:#ed5262;color:white}
+#saveBtn{background:#548bff;color:white}
+#processBtn{background:#8d79ff;color:white}
+.secondary{background:#34445f;color:#fff}
+#timer{font-size:38px;text-align:center;font-weight:bold;margin:14px 0;font-variant-numeric:tabular-nums}
+.meter{height:15px;background:#344158;border-radius:20px;overflow:hidden}
+#meterFill{height:100%;width:0;background:#24d59a;transition:width .08s}
+.level{display:flex;justify-content:space-between;gap:8px;color:#aabbd1;font-size:12px;margin-top:9px}
+.warning{display:none;color:#ffd1d1;background:#542831;padding:11px;border-radius:9px;margin-top:11px;font-size:13px;line-height:1.45}
+.note{color:#aabbd1;font-size:12px;line-height:1.5}
+.control{margin:15px 0}
+.control label{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#dce5f2;margin-bottom:8px}
+input[type=range]{accent-color:#24d59a}
+.checkrow{display:flex;align-items:flex-start;gap:9px;color:#dce5f2;font-size:13px;line-height:1.45;margin:12px 0}
+audio{width:100%;margin-top:12px}
+#status{text-align:center;color:#b7c6da;font-size:13px;margin-top:13px;line-height:1.5}
+footer{color:#72839d;text-align:center;font-size:11px;padding:18px}
+.small{font-size:11px;color:#91a2bb}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pill{display:inline-block;background:#263650;border-radius:20px;padding:5px 9px;font-size:11px;color:#cbd8ea}
 </style>
 </head>
-
 <body>
-
 <header>
   <h1>PUREVOICE AI</h1>
-  <p>PROFESSIONAL AUDIO RECORDING STUDIO</p>
+  <p>UNIVERSAL VOICE RECORDER • VERSION 0.2</p>
 </header>
-
 <main>
+  <section class="card">
+    <div class="label">MICROPHONE INPUT</div>
+    <select id="deviceSelect"><option value="">Default microphone</option></select>
+    <button id="refreshBtn" class="secondary">REFRESH MICROPHONE LIST</button>
+    <p class="note">ফোনের বিল্ট-ইন মাইক, 3.5 mm TRRS মাইক, USB-C মাইক বা সংযুক্ত অডিও ইন্টারফেস—যেটি Android/Chrome ইনপুট হিসেবে শনাক্ত করবে, সেটি এখানে দেখা যেতে পারে।</p>
+    <div class="control">
+      <label><span>Software input trim</span><strong id="trimValue">0 dB</strong></label>
+      <input id="trim" type="range" min="-18" max="12" step="1" value="0">
+      <div class="small">এটি রেকর্ডিংয়ের ডিজিটাল সিগন্যালের Gain। মাইক্রোফোন/ফোনের ADC-তে আগে থেকেই clipping হলে এটি তা সারাতে পারবে না।</div>
+    </div>
+  </section>
 
-  <div class="card">
-    <div class="label">RECORDING SESSION</div>
+  <section class="card">
+    <div class="label">RECORDING MONITOR</div>
     <div id="timer">00:00:00</div>
-
     <div class="label">LIVE INPUT LEVEL</div>
-    <div class="meter">
-      <div id="meterFill"></div>
-    </div>
+    <div class="meter"><div id="meterFill"></div></div>
+    <div class="level"><span id="levelText">RMS: -∞ dBFS</span><span id="peakText">Peak: -∞ dBFS</span></div>
+    <div class="warning" id="warning">⚠️ ইনপুট ক্লিপিংয়ের কাছাকাছি। মাইক্রোফোন/ইন্টারফেসের হার্ডওয়্যার Gain কমাও অথবা মাইক থেকে দূরে/কোণ করে কথা বলো।</div>
+    <div class="level"><span>Input sample rate</span><span id="rateText">Not connected</span></div>
+  </section>
 
-    <div class="level">
-      <span id="levelText">Input: -∞ dB</span>
-      <span id="peakText">Peak: 0%</span>
-    </div>
-
-    <div class="warning" id="warning">
-      ⚠️ Clipping detected! Microphone input level কমাও।
-    </div>
-  </div>
-
-  <div class="card">
+  <section class="card">
     <div class="label">RECORDING CONTROLS</div>
-
     <button id="startBtn">● START RECORDING</button>
     <button id="stopBtn" disabled>■ STOP RECORDING</button>
-    <button id="saveBtn" disabled>↓ SAVE WAV AUDIO</button>
+    <div id="status">Ready — microphone permission is requested when you start.</div>
+  </section>
 
-    <div id="status">Ready to record</div>
-  </div>
+  <section class="card">
+    <div class="label">POST-RECORDING VOICE PROCESSING</div>
+    <div class="control">
+      <label><span>Target peak level</span><strong id="targetValue">-1 dBFS</strong></label>
+      <input id="target" type="range" min="-6" max="-1" step="1" value="-1">
+    </div>
+    <div class="control">
+      <label><span>Compression strength</span><strong id="compValue">Medium</strong></label>
+      <input id="compression" type="range" min="0" max="100" step="5" value="45">
+    </div>
+    <div class="control">
+      <label><span>Low-frequency rumble cut</span><strong id="hpValue">80 Hz</strong></label>
+      <input id="highpass" type="range" min="40" max="140" step="10" value="80">
+    </div>
+    <label class="checkrow"><input id="normalize" type="checkbox" checked> স্বয়ংক্রিয় Peak Normalization চালু রাখো</label>
+    <p class="note">এই ভার্সনে high-pass filter, dynamics compression, peak limiting ও normalization আছে। এটি এখনো AI spectral noise removal নয়; অতিরিক্ত Noise Reduction পরের উন্নয়ন ধাপে যুক্ত হবে।</p>
+    <button id="processBtn" disabled>PROCESS VOICE & PREPARE WAV</button>
+    <button id="saveBtn" disabled>↓ SAVE PROCESSED WAV</button>
+  </section>
 
-  <div class="card">
+  <section class="card">
     <div class="label">AUDIO PLAYBACK</div>
     <audio id="player" controls></audio>
-  </div>
-
-  <footer>
-    PUREVOICE AI • VERSION 0.1<br>
-    Original Audio Recording Engine
-  </footer>
-
+    <div class="small" id="fileInfo">No recording yet.</div>
+  </section>
+  <footer>PUREVOICE AI • VERSION 0.2 • LOCAL BROWSER AUDIO ENGINE</footer>
 </main>
 
 <script>
-const startBtn = document.getElementById("startBtn");
-const stopBtn = document.getElementById("stopBtn");
-const saveBtn = document.getElementById("saveBtn");
-const meterFill = document.getElementById("meterFill");
-const levelText = document.getElementById("levelText");
-const peakText = document.getElementById("peakText");
-const warning = document.getElementById("warning");
-const statusText = document.getElementById("status");
-const timer = document.getElementById("timer");
-const player = document.getElementById("player");
+const $ = id => document.getElementById(id);
+const deviceSelect=$("deviceSelect"), startBtn=$("startBtn"), stopBtn=$("stopBtn");
+const processBtn=$("processBtn"), saveBtn=$("saveBtn"), player=$("player");
+let stream=null, audioContext=null, source=null, analyser=null, processor=null, muteGain=null;
+let recording=false, chunks=[], sampleRate=48000, timerStart=0, timerHandle=null, meterHandle=null;
+let rawBlob=null, processedBlob=null, playbackUrl=null, rawPeak=0, clippedSamples=0;
+let lastProcess=null;
 
-let audioContext;
-let microphone;
-let source;
-let processor;
-let muteNode;
-let samples = [];
-let recording = false;
-let startTime = 0;
-let timerInterval;
-let peakMaximum = 0;
-let wavBlob = null;
-let playbackURL = null;
-
-function setStatus(message) {
-  statusText.textContent = message;
+function status(s){$("status").textContent=s}
+function db(v){return v>0?20*Math.log10(v):-Infinity}
+function fmtDb(v){return Number.isFinite(v)?v.toFixed(1)+" dBFS":"-∞ dBFS"}
+function updateTimer(){
+  const t=Math.floor((Date.now()-timerStart)/1000);
+  $("timer").textContent=[Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(x=>String(x).padStart(2,"0")).join(":");
 }
-
-function updateTimer() {
-  const seconds = Math.floor((Date.now() - startTime) / 1000);
-  const h = String(Math.floor(seconds / 3600)).padStart(2,"0");
-  const m = String(Math.floor(seconds % 3600 / 60)).padStart(2,"0");
-  const s = String(seconds % 60).padStart(2,"0");
-  timer.textContent = `${h}:${m}:${s}`;
+function refreshDevices(){
+  if(!navigator.mediaDevices?.enumerateDevices)return;
+  navigator.mediaDevices.enumerateDevices().then(devices=>{
+    const old=deviceSelect.value;
+    const mics=devices.filter(d=>d.kind==="audioinput");
+    deviceSelect.innerHTML='<option value="">Default microphone</option>';
+    mics.forEach((d,i)=>{
+      const o=document.createElement("option");
+      o.value=d.deviceId;o.textContent=d.label||("Microphone "+(i+1));
+      deviceSelect.appendChild(o);
+    });
+    if(old && [...deviceSelect.options].some(o=>o.value===old))deviceSelect.value=old;
+  }).catch(()=>{});
 }
+$("refreshBtn").onclick=refreshDevices;
+$("trim").oninput=()=>{$("trimValue").textContent=$("trim").value+" dB"};
+$("target").oninput=()=>{$("targetValue").textContent=$("target").value+" dBFS"};
+$("highpass").oninput=()=>{$("hpValue").textContent=$("highpass").value+" Hz"};
+$("compression").oninput=()=>{
+ const v=+$("compression").value;
+ $("compValue").textContent=v<20?"Light":v<65?"Medium":"Strong";
+};
 
-startBtn.onclick = async function() {
-  try {
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
-      throw new Error("Microphone access unavailable. Open this app in a secure browser preview.");
-    }
-
-    setStatus("Requesting microphone permission...");
-
-    microphone = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
-        sampleRate: 48000,
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false
-      }
-    });
-
-    audioContext = new (window.AudioContext ||
-                         window.webkitAudioContext)({
-      sampleRate: 48000
-    });
-
-    await audioContext.resume();
-
-    source = audioContext.createMediaStreamSource(microphone);
-
-    processor = audioContext.createScriptProcessor(4096,1,1);
-
-    muteNode = audioContext.createGain();
-    muteNode.gain.value = 0;
-
-    samples = [];
-    peakMaximum = 0;
-    warning.style.display = "none";
-    wavBlob = null;
-    saveBtn.disabled = true;
-
-    if (playbackURL) {
-      URL.revokeObjectURL(playbackURL);
-      playbackURL = null;
-    }
-    player.removeAttribute("src");
-    player.load();
-
-    processor.onaudioprocess = function(event) {
-      const input = event.inputBuffer.getChannelData(0);
-
-      let peak = 0;
-      let sum = 0;
-
-      for(let i=0;i<input.length;i++) {
-        const value = input[i];
-        const abs = Math.abs(value);
-        if(abs > peak) peak = abs;
-        sum += value * value;
-      }
-
-      const rms = Math.sqrt(sum / input.length);
-      const db = rms > 0 ? 20 * Math.log10(rms) : -100;
-
-      const percent = Math.min(100, peak * 100);
-
-      meterFill.style.width = percent + "%";
-      levelText.textContent = "Input: " +
-        (db <= -99 ? "-∞" : db.toFixed(1)) + " dB";
-
-      peakMaximum = Math.max(peakMaximum,peak);
-      peakText.textContent =
-        "Peak: " + Math.round(peakMaximum * 100) + "%";
-
-      if(peak >= 0.98) {
-        warning.style.display = "block";
-      }
-
-      if(recording) {
-        samples.push(new Float32Array(input));
-      }
+async function startRecording(){
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("এই browser context-এ microphone API নেই। GitHub Pages-এর https URL Chrome-এ খোলো।");
+    status("Requesting microphone permission...");
+    const chosen=deviceSelect.value;
+    const audio={
+      channelCount:{ideal:1},
+      echoCancellation:false,
+      noiseSuppression:false,
+      autoGainControl:false
     };
+    if(chosen)audio.deviceId={exact:chosen};
+    stream=await navigator.mediaDevices.getUserMedia({audio,video:false});
+    const track=stream.getAudioTracks()[0];
+    const settings=track.getSettings?track.getSettings():{};
+    audioContext=new (window.AudioContext||window.webkitAudioContext)();
+    await audioContext.resume();
+    sampleRate=audioContext.sampleRate;
+    source=audioContext.createMediaStreamSource(stream);
+    analyser=audioContext.createAnalyser();analyser.fftSize=2048;
+    processor=audioContext.createScriptProcessor(4096,1,1);
+    muteGain=audioContext.createGain();muteGain.gain.value=0;
+    chunks=[];rawPeak=0;clippedSamples=0;rawBlob=null;processedBlob=null;
+    $("warning").style.display="none";
+    $("rateText").textContent=sampleRate+" Hz";
+    $("fileInfo").textContent="Recording in progress...";
+    processBtn.disabled=true;saveBtn.disabled=true;
+    if(playbackUrl){URL.revokeObjectURL(playbackUrl);playbackUrl=null}
+    player.removeAttribute("src");player.load();
 
+    processor.onaudioprocess=e=>{
+      const input=e.inputBuffer.getChannelData(0);
+      const copy=new Float32Array(input.length);
+      let peak=0,sum=0,clips=0;
+      for(let i=0;i<input.length;i++){
+        const x=input[i];copy[i]=x;
+        const a=Math.abs(x);if(a>peak)peak=a;
+        if(a>=0.999)clips++;
+        sum+=x*x;
+      }
+      const rms=Math.sqrt(sum/input.length);
+      rawPeak=Math.max(rawPeak,peak);clippedSamples+=clips;
+      $("levelText").textContent="RMS: "+fmtDb(rms);
+      $("peakText").textContent="Peak: "+fmtDb(peak);
+      $("meterFill").style.width=Math.min(100,Math.max(0,(db(peak)+60)/60*100))+"%";
+      if(peak>=0.98 || clips>0)$("warning").style.display="block";
+      chunks.push(copy);
+    };
+    source.connect(analyser);
     source.connect(processor);
-    processor.connect(muteNode);
-    muteNode.connect(audioContext.destination);
-
-    recording = true;
-    startTime = Date.now();
-    timer.textContent = "00:00:00";
-
-    timerInterval = setInterval(updateTimer,250);
-
-    startBtn.disabled = true;
-    stopBtn.disabled = false;
-
-    setStatus("● Recording in progress");
-
-  } catch(error) {
-    console.error(error);
-    setStatus("Error: " + error.message);
-
-    if(microphone) {
-      microphone.getTracks().forEach(t => t.stop());
+    processor.connect(muteGain);
+    muteGain.connect(audioContext.destination);
+    recording=true;timerStart=Date.now();timerHandle=setInterval(updateTimer,250);
+    startBtn.disabled=true;stopBtn.disabled=false;
+    status("● Recording. Speak naturally; watch the peak meter.");
+    refreshDevices();
+  }catch(err){
+    status("Microphone error: "+err.message);
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    stream=null;
+  }
+}
+async function stopRecording(){
+  if(!recording)return;
+  recording=false;clearInterval(timerHandle);
+  if(processor){processor.disconnect();processor.onaudioprocess=null}
+  if(source)source.disconnect();
+  if(analyser)analyser.disconnect();
+  if(muteGain)muteGain.disconnect();
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(audioContext){await audioContext.close();audioContext=null}
+  startBtn.disabled=false;stopBtn.disabled=true;
+  if(!chunks.length){status("No audio captured.");return}
+  rawBlob=encodeWav(chunks,sampleRate);
+  processBtn.disabled=false;
+  $("fileInfo").textContent="Raw capture • "+sampleRate+" Hz • peak "+fmtDb(rawPeak)+" • clipped samples "+clippedSamples;
+  status("Recording saved in memory. Press PROCESS VOICE to create the processed WAV.");
+}
+function flatten(parts){
+  const n=parts.reduce((a,b)=>a+b.length,0),out=new Float32Array(n);
+  let p=0;for(const part of parts){out.set(part,p);p+=part.length}
+  return out;
+}
+function biquadHighpass(data,rate,cutoff){
+  const out=new Float32Array(data.length);
+  const w=2*Math.PI*cutoff/rate, c=Math.cos(w), s=Math.sin(w), alpha=s/(2*Math.SQRT1_2);
+  let b0=(1+c)/2,b1=-(1+c),b2=(1+c)/2,a0=1+alpha,a1=-2*c,a2=1-alpha;
+  b0/=a0;b1/=a0;b2/=a0;a1/=a0;a2/=a0;
+  let x1=0,x2=0,y1=0,y2=0;
+  for(let i=0;i<data.length;i++){
+    const x=data[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;
+    out[i]=y;x2=x1;x1=x;y2=y1;y1=y;
+  }
+  return out;
+}
+function compress(data,amount){
+  if(amount<=0)return data;
+  const out=new Float32Array(data.length);
+  const threshold=Math.pow(10,-24/20), ratio=1+amount/18;
+  const attack=Math.exp(-1/(0.010*sampleRate)),release=Math.exp(-1/(0.120*sampleRate));
+  let env=0;
+  for(let i=0;i<data.length;i++){
+    const x=data[i],a=Math.abs(x);
+    const coeff=a>env?attack:release;
+    env=coeff*env+(1-coeff)*a;
+    let gain=1;
+    if(env>threshold){
+      const envDb=20*Math.log10(env);
+      const over=envDb+24;
+      const reduced=-24+over/ratio;
+      gain=Math.pow(10,(reduced-envDb)/20);
     }
+    out[i]=x*gain;
   }
-};
-
-stopBtn.onclick = async function() {
-  if(!recording) return;
-
-  recording = false;
-  clearInterval(timerInterval);
-
-  if(processor) processor.disconnect();
-  if(source) source.disconnect();
-  if(muteNode) muteNode.disconnect();
-
-  if(microphone) {
-    microphone.getTracks().forEach(t => t.stop());
+  return out;
+}
+function softLimit(data,ceiling){
+  const out=new Float32Array(data.length);
+  for(let i=0;i<data.length;i++){
+    const x=data[i];
+    out[i]=ceiling*Math.tanh(x/ceiling);
   }
-
-  if(audioContext) {
-    await audioContext.close();
-  }
-
-  startBtn.disabled = false;
-  stopBtn.disabled = true;
-
-  if(samples.length === 0) {
-    setStatus("No audio captured.");
-    return;
-  }
-
-  setStatus("Creating WAV audio...");
-
-  wavBlob = createWav(samples,48000);
-
-  playbackURL = URL.createObjectURL(wavBlob);
-  player.src = playbackURL;
-
-  saveBtn.disabled = false;
-  setStatus("Recording completed • WAV ready");
-};
-
-function createWav(chunks,sampleRate) {
-  const totalLength = chunks.reduce(
-    (sum,chunk) => sum + chunk.length,0
-  );
-
-  const buffer = new ArrayBuffer(44 + totalLength * 2);
-  const view = new DataView(buffer);
-
-  function writeString(offset,string) {
-    for(let i=0;i<string.length;i++) {
-      view.setUint8(offset+i,string.charCodeAt(i));
+  return out;
+}
+function processAudio(){
+  if(!chunks.length)return;
+  try{
+    status("Processing audio...");
+    let data=flatten(chunks);
+    const trim=Math.pow(10,(+$("trim").value)/20);
+    for(let i=0;i<data.length;i++)data[i]*=trim;
+    data=biquadHighpass(data,sampleRate,+$("highpass").value);
+    data=compress(data,+$("compression").value);
+    const peakTarget=Math.pow(10,(+$("target").value)/20);
+    let peak=0;for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
+    if($("normalize").checked && peak>0){
+      const gain=Math.min(peakTarget/peak,Math.pow(10,18/20));
+      for(let i=0;i<data.length;i++)data[i]*=gain;
     }
+    data=softLimit(data,peakTarget);
+    processedBlob=encodeWav([data],sampleRate);
+    if(playbackUrl)URL.revokeObjectURL(playbackUrl);
+    playbackUrl=URL.createObjectURL(processedBlob);
+    player.src=playbackUrl;
+    saveBtn.disabled=false;
+    const finalPeak=data.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+    $("fileInfo").textContent="Processed WAV • "+sampleRate+" Hz • peak "+fmtDb(finalPeak)+" • 16-bit PCM mono";
+    status("Processing complete. Listen before saving.");
+  }catch(err){console.error(err);status("Processing failed: "+err.message)}
+}
+function encodeWav(parts,rate){
+  const total=parts.reduce((s,p)=>s+p.length,0);
+  const buffer=new ArrayBuffer(44+total*2),view=new DataView(buffer);
+  const str=(off,v)=>{for(let i=0;i<v.length;i++)view.setUint8(off+i,v.charCodeAt(i))};
+  str(0,"RIFF");view.setUint32(4,36+total*2,true);str(8,"WAVE");str(12,"fmt ");
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+  view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);
+  view.setUint16(32,2,true);view.setUint16(34,16,true);str(36,"data");view.setUint32(40,total*2,true);
+  let off=44;
+  for(const part of parts)for(let i=0;i<part.length;i++){
+    const x=Math.max(-1,Math.min(1,part[i]));
+    view.setInt16(off,x<0?x*32768:x*32767,true);off+=2;
   }
-
-  writeString(0,"RIFF");
-  view.setUint32(4,36+totalLength*2,true);
-  writeString(8,"WAVE");
-  writeString(12,"fmt ");
-  view.setUint32(16,16,true);
-  view.setUint16(20,1,true);
-  view.setUint16(22,1,true);
-  view.setUint32(24,sampleRate,true);
-  view.setUint32(28,sampleRate*2,true);
-  view.setUint16(32,2,true);
-  view.setUint16(34,16,true);
-  writeString(36,"data");
-  view.setUint32(40,totalLength*2,true);
-
-  let offset = 44;
-
-  for(const chunk of chunks) {
-    for(let i=0;i<chunk.length;i++) {
-      const sample = Math.max(-1,Math.min(1,chunk[i]));
-      const value = sample < 0
-        ? sample * 32768
-        : sample * 32767;
-
-      view.setInt16(offset,value,true);
-      offset += 2;
-    }
-  }
-
   return new Blob([buffer],{type:"audio/wav"});
 }
-
-saveBtn.onclick = function() {
-  if(!wavBlob) return;
-
-  const link = document.createElement("a");
-  const url = URL.createObjectURL(wavBlob);
-
-  link.href = url;
-  link.download = "PureVoiceAI_Recording.wav";
-  link.click();
-
-  setTimeout(() => URL.revokeObjectURL(url),1000);
-  setStatus("WAV download requested");
-};
+function saveWav(){
+  if(!processedBlob)return;
+  const url=URL.createObjectURL(processedBlob),a=document.createElement("a");
+  a.href=url;a.download="PureVoiceAI_Processed.wav";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+startBtn.onclick=startRecording;
+stopBtn.onclick=stopRecording;
+processBtn.onclick=processAudio;
+saveBtn.onclick=saveWav;
+refreshDevices();
 </script>
-
 </body>
 </html>
