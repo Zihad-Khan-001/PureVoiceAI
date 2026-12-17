@@ -11,7 +11,7 @@
 </style>
 </head>
 <body>
-<header><h1>PUREVOICE AI</h1><p>PROFESSIONAL VOICE RECORDING • VERSION 0.2</p></header>
+<header><h1>PUREVOICE AI</h1><p>PROFESSIONAL VOICE RECORDING • VERSION 0.3</p></header>
 <main>
 <section class="card">
  <div class="section">RECORDING MONITOR</div>
@@ -26,6 +26,12 @@
  <select id="deviceSelect"><option value="">Default microphone</option></select>
  <div class="notice">BOYA / Maono / USB মাইক ফোনে সঠিকভাবে সংযুক্ত করে তারপর এখানে ইনপুট নির্বাচন করো। ফোনের হার্ডওয়্যার/ADC-তে আগেই distortion হলে অ্যাপ তা পুরোপুরি সারাতে পারবে না।</div>
  <label class="check"><input type="checkbox" id="monitorCheck"> <span>লাইভ মনিটরিং চালু করো — শুধু হেডফোন ব্যবহার করলে চালু করবে; স্পিকার চালু থাকলে feedback হতে পারে।</span></label>
+</section>
+<section class="card">
+ <div class="section">AI VOICE CLEANUP</div>
+ <label class="check"><input type="checkbox" id="aiDenoise"> <span><strong>DeepFilterNet3 AI Noise Reduction (Experimental)</strong><br>রেকর্ডিংয়ের সময় AI দিয়ে ফ্যান, হিসহিস ও স্থির ব্যাকগ্রাউন্ড শব্দ কমানোর চেষ্টা করবে। প্রথমবার ইন্টারনেট লাগবে; মডেল/ওয়েবঅ্যাসেম্বলি ডাউনলোড হবে।</span></label>
+ <div class="notice">AI চালু করলে 48 kHz প্রসেসিং ব্যবহার হবে। Realme C51-এ CPU লোড ও ব্যাটারি খরচ বাড়তে পারে। AI মডেল লোড না হলে অ্যাপ রেকর্ডিং শুরু করবে না—তখন AI বন্ধ করে সাধারণ রেকর্ডিং করতে পারবে। এটি ক্লিপিং বা আগেই বিকৃত হওয়া কণ্ঠ পুরোপুরি মেরামত করতে পারে না।</div>
+ <div class="status" id="aiStatus">AI engine বন্ধ — সাধারণ রেকর্ডিং মোড।</div>
 </section>
 <section class="card">
  <div class="section">VOICE TONE PRESETS</div>
@@ -58,13 +64,13 @@
 <section class="card">
  <div class="section">PROCESSED AUDIO PLAYBACK</div>
  <audio id="player" controls></audio>
- <div class="notice">এই সংস্করণে WAV ফাইলে EQ ও compression-সহ রেকর্ড হওয়া সিগন্যাল সংরক্ষিত হয়। AI denoise/restoration মডেল এখনো যুক্ত হয়নি।</div>
+ <div class="notice">AI Noise Reduction চালু থাকলে DeepFilterNet3 প্রসেসড সিগন্যালের সঙ্গে EQ ও compression-সহ WAV তৈরি হবে। AI বন্ধ থাকলে সাধারণ প্রসেসিং হবে।</div>
 </section>
-<div class="foot">PUREVOICE AI • V0.2 • LOCAL BROWSER AUDIO ENGINE</div>
+<div class="foot">PUREVOICE AI • V0.3 • AI DENOISE EXPERIMENTAL • LOCAL BROWSER AUDIO ENGINE</div>
 </main>
 <script>const $=id=>document.getElementById(id);
 const ui={start:$('startBtn'),stop:$('stopBtn'),save:$('saveBtn'),timer:$('timer'),meter:$('meterFill'),level:$('levelText'),peak:$('peakText'),warning:$('warning'),status:$('status'),player:$('player'),device:$('deviceSelect')};
-let ctx=null,stream=null,source=null,inputGain=null,hpf=null,warmth=null,presence=null,compressor=null,limiter=null,outputGain=null,analyser=null,inputAnalyser=null,workletNode=null,silentGain=null,pcmChunks=[],recording=false,startedAt=0,timerId=null,raf=0,peakHold=0,wavBlob=null,playUrl=null;
+let ctx=null,stream=null,processedStream=null,denoiseDestroy=null,rawSource=null,source=null,inputGain=null,hpf=null,warmth=null,presence=null,compressor=null,limiter=null,outputGain=null,analyser=null,inputAnalyser=null,workletNode=null,silentGain=null,pcmChunks=[],recording=false,startedAt=0,timerId=null,raf=0,peakHold=0,wavBlob=null,playUrl=null;
 const dbToGain=db=>Math.pow(10,db/20);
 const fmtDb=v=>v<=0.00001?'−∞ dBFS':`${(20*Math.log10(v)).toFixed(1)} dBFS`;
 function status(s){ui.status.textContent=s}
@@ -87,13 +93,14 @@ function preset(name){
 $('dramaPreset').onclick=()=>preset('drama');$('warmPreset').onclick=()=>preset('warm');$('cleanPreset').onclick=()=>preset('clean');
 async function refreshDevices(){try{const devices=await navigator.mediaDevices.enumerateDevices();const old=ui.device.value;ui.device.innerHTML='<option value="">Default microphone</option>';devices.filter(d=>d.kind==='audioinput').forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Microphone ${i+1}`;ui.device.appendChild(o)});if(old)ui.device.value=old}catch(e){}}
 async function makeGraph(){
- source=ctx.createMediaStreamSource(stream);
+ rawSource=ctx.createMediaStreamSource(stream);
+ source=ctx.createMediaStreamSource(processedStream||stream);
  inputGain=ctx.createGain();hpf=ctx.createBiquadFilter();hpf.type='highpass';hpf.Q.value=.707;
  warmth=ctx.createBiquadFilter();warmth.type='lowshelf';warmth.frequency.value=150;
  presence=ctx.createBiquadFilter();presence.type='peaking';presence.frequency.value=3200;presence.Q.value=.85;
  compressor=ctx.createDynamicsCompressor();compressor.knee.value=18;compressor.attack.value=.012;compressor.release.value=.16;
  limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-3;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.003;limiter.release.value=.10;
- outputGain=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=2048;inputAnalyser=ctx.createAnalyser();inputAnalyser.fftSize=2048;source.connect(inputAnalyser);
+ outputGain=ctx.createGain();analyser=ctx.createAnalyser();analyser.fftSize=2048;inputAnalyser=ctx.createAnalyser();inputAnalyser.fftSize=2048;rawSource.connect(inputAnalyser);
  const workletCode=`class PureVoiceRecorder extends AudioWorkletProcessor{constructor(){super();this.buf=new Float32Array(4096);this.offset=0;this.port.onmessage=e=>{if(e.data==='flush'){if(this.offset){const last=this.buf.slice(0,this.offset);this.port.postMessage({type:'chunk',buffer:last.buffer},[last.buffer]);this.offset=0;}this.port.postMessage({type:'flushed'});}};}process(inputs,outputs){const input=inputs[0]&&inputs[0][0];const output=outputs[0]&&outputs[0][0];if(output)output.fill(0);if(input){for(let i=0;i<input.length;i++){this.buf[this.offset++]=input[i];if(this.offset===this.buf.length){const full=this.buf;this.buf=new Float32Array(4096);this.offset=0;this.port.postMessage({type:'chunk',buffer:full.buffer},[full.buffer]);}}}return true;}}registerProcessor('purevoice-recorder',PureVoiceRecorder);`;
  const moduleUrl=URL.createObjectURL(new Blob([workletCode],{type:'text/javascript'}));
  try{await ctx.audioWorklet.addModule(moduleUrl)}finally{URL.revokeObjectURL(moduleUrl)}
@@ -113,13 +120,13 @@ ui.start.onclick=async()=>{
   if(!window.AudioWorkletNode)throw new Error('এই ব্রাউজারে AudioWorklet নেই। Chrome-এর আপডেটেড সংস্করণ ব্যবহার করো।');
   status('মাইক্রোফোন permission চাওয়া হচ্ছে…');
   const audio={channelCount:{ideal:1},sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:false};if(ui.device.value)audio.deviceId={exact:ui.device.value};
-  stream=await navigator.mediaDevices.getUserMedia({audio});await refreshDevices();ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});await ctx.resume();pcmChunks=[];peakHold=0;wavBlob=null;ui.save.disabled=true;if(playUrl){URL.revokeObjectURL(playUrl);playUrl=null}ui.player.removeAttribute('src');ui.player.load();await makeGraph();
+  stream=await navigator.mediaDevices.getUserMedia({audio});await refreshDevices();ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});await ctx.resume();if($('aiDenoise').checked&&ctx.sampleRate!==48000)throw new Error('এই ডিভাইসে 48 kHz AudioContext চালু হয়নি। AI বন্ধ করে সাধারণ রেকর্ডিং করো।');processedStream=null;denoiseDestroy=null;if($('aiDenoise').checked){$('aiStatus').textContent='DeepFilterNet3 AI মডিউল লোড হচ্ছে…';status('AI Noise Reduction মডেল লোড হচ্ছে — প্রথমবার কিছুটা সময় লাগতে পারে…');const df=await import('https://esm.sh/@lofcz/deepfilternet-web@0.1.0');if(typeof df.denoiseStream!=='function')throw new Error('AI মডিউলে denoiseStream পাওয়া যায়নি। AI বন্ধ করে আবার চেষ্টা করো।');const result=await df.denoiseStream(stream);if(!result||!result.stream)throw new Error('AI মডেল অডিও স্ট্রিম তৈরি করতে পারেনি।');processedStream=result.stream;denoiseDestroy=typeof result.destroy==='function'?result.destroy:null;$('aiStatus').textContent='DeepFilterNet3 AI Noise Reduction সক্রিয়।';}else{$('aiStatus').textContent='AI engine বন্ধ — সাধারণ রেকর্ডিং মোড।';}pcmChunks=[];peakHold=0;wavBlob=null;ui.save.disabled=true;if(playUrl){URL.revokeObjectURL(playUrl);playUrl=null}ui.player.removeAttribute('src');ui.player.load();await makeGraph();
   recording=true;startedAt=Date.now();ui.timer.textContent='00:00:00';timerId=setInterval(tick,250);ui.start.disabled=true;ui.stop.disabled=false;meterLoop();status('● রেকর্ডিং চলছে — 32-bit float PCM capture, EQ ও compression সক্রিয়।');
- }catch(e){status('সমস্যা: '+e.message);stream?.getTracks().forEach(t=>t.stop());if(ctx&&ctx.state!=='closed')await ctx.close();ctx=null;ui.start.disabled=false;ui.stop.disabled=true}
+ }catch(e){status('সমস্যা: '+e.message);try{denoiseDestroy?.()}catch(x){}processedStream?.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());if(ctx&&ctx.state!=='closed')await ctx.close();ctx=null;processedStream=null;denoiseDestroy=null;ui.start.disabled=false;ui.stop.disabled=true}
 };
 ui.stop.onclick=()=>{if(!recording)return;recording=false;clearInterval(timerId);cancelAnimationFrame(raf);ui.stop.disabled=true;status('রেকর্ডিং বন্ধ হচ্ছে, WAV তৈরি হচ্ছে…');if(workletNode)workletNode.port.postMessage('flush')};
 function finishRecording(){
- try{const total=pcmChunks.reduce((n,c)=>n+c.length,0);if(!total)throw new Error('কোনো অডিও পাওয়া যায়নি।');const all=new Float32Array(total);let pos=0;for(const c of pcmChunks){all.set(c,pos);pos+=c.length}wavBlob=float32ToWav(all,ctx.sampleRate);if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(wavBlob);ui.player.src=playUrl;ui.save.disabled=false;status(`রেকর্ড সম্পন্ন • ${(total/ctx.sampleRate).toFixed(1)} সেকেন্ড • uncompressed PCM WAV প্রস্তুত`)}catch(e){status('WAV তৈরি করা যায়নি: '+e.message)}finally{workletNode?.disconnect();silentGain?.disconnect();source?.disconnect();stream?.getTracks().forEach(t=>t.stop());if(ctx&&ctx.state!=='closed')ctx.close();ctx=null;stream=null;source=inputGain=hpf=warmth=presence=compressor=limiter=outputGain=analyser=inputAnalyser=workletNode=silentGain=null;pcmChunks=[];ui.start.disabled=false;ui.stop.disabled=true}}
+ try{const total=pcmChunks.reduce((n,c)=>n+c.length,0);if(!total)throw new Error('কোনো অডিও পাওয়া যায়নি।');const all=new Float32Array(total);let pos=0;for(const c of pcmChunks){all.set(c,pos);pos+=c.length}wavBlob=float32ToWav(all,ctx.sampleRate);if(playUrl)URL.revokeObjectURL(playUrl);playUrl=URL.createObjectURL(wavBlob);ui.player.src=playUrl;ui.save.disabled=false;status(`রেকর্ড সম্পন্ন • ${(total/ctx.sampleRate).toFixed(1)} সেকেন্ড • uncompressed PCM WAV প্রস্তুত`)}catch(e){status('WAV তৈরি করা যায়নি: '+e.message)}finally{workletNode?.disconnect();silentGain?.disconnect();source?.disconnect();rawSource?.disconnect();try{denoiseDestroy?.()}catch(e){}processedStream?.getTracks().forEach(t=>t.stop());stream?.getTracks().forEach(t=>t.stop());if(ctx&&ctx.state!=='closed')ctx.close();ctx=null;stream=null;rawSource=source=inputGain=hpf=warmth=presence=compressor=limiter=outputGain=analyser=inputAnalyser=workletNode=silentGain=null;processedStream=null;denoiseDestroy=null;pcmChunks=[];ui.start.disabled=false;ui.stop.disabled=true}}
 function float32ToWav(samples,rate){const ab=new ArrayBuffer(44+samples.length*2),v=new DataView(ab);const str=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};str(0,'RIFF');v.setUint32(4,36+samples.length*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,samples.length*2,true);let o=44;for(let i=0;i<samples.length;i++){const s=Math.max(-1,Math.min(1,samples[i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}return new Blob([ab],{type:'audio/wav'})}
 ui.save.onclick=()=>{if(!wavBlob)return;const a=document.createElement('a'),u=URL.createObjectURL(wavBlob);a.href=u;a.download='PureVoiceAI_Processed.wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);status('WAV export শুরু হয়েছে।')};
 $('monitorCheck').addEventListener('change',()=>{if(analyser&&ctx){try{analyser.disconnect(ctx.destination)}catch(e){}if($('monitorCheck').checked)analyser.connect(ctx.destination)}});
